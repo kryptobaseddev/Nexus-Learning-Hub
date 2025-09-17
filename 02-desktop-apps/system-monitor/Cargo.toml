@@ -1,0 +1,69 @@
+[package]
+name = "nexus-system-monitor" 
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+authors = ["NEXUS Learning Hub <nexus@example.com>"]
+description = "Real-time system monitoring desktop application - NEXUS Learning Hub Project"
+readme = "README.md"
+repository = "https://github.com/nexus/rust-learning-hub"
+license = "MIT OR Apache-2.0"
+keywords = ["system-monitor", "tauri", "desktop", "gui", "nexus"]
+categories = ["os", "gui", "development-tools"]
+
+[dependencies]
+# Error handling - Ferrous Forge standards
+anyhow = "1.0"
+thiserror = "2.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+# Date/time
+chrono = { version = "0.4", features = ["serde"] }
+
+# Tauri for desktop GUI
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 0
+debug = true
+
+# Lint configuration - Ferrous Forge standards
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unused_import_braces = "warn"
+unused_qualifications = "warn"
+
+[lints.clippy]
+# Error on these
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+
+# Warn on these
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+
+# Allow these specific lints
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+cast_precision_loss = "allow"

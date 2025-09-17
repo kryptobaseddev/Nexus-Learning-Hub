@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=System Monitor
+Comment=Monitor system resources and performance
+Exec=env WEBKIT_DISABLE_COMPOSITING_MODE=1 /mnt/projects/RUST/Learning/03-perfect-rust-app/target/release/perfect-rust-app
+Icon=/mnt/projects/RUST/Learning/03-perfect-rust-app/icons/icon.png
+Terminal=false
+Categories=System;Monitor;Utility;
+Keywords=system;monitor;resources;cpu;memory;disk;performance;
+StartupNotify=true
+StartupWMClass=perfect-rust-app

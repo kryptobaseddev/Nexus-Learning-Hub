@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Monitor</title>
+    <style>
+        :root {
+            /* Native system colors */
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --border-color: #d1d1d1;
+            --text-primary: #2c2c2c;
+            --text-secondary: #6c6c6c;
+            --accent: #0066cc;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --button-bg: #ffffff;
+            --button-hover: #f0f0f0;
+            --button-active: #e0e0e0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #1e1e1e;
+                --bg-secondary: #2d2d2d;
+                --border-color: #404040;
+                --text-primary: #e4e4e4;
+                --text-secondary: #a0a0a0;
+                --accent: #4a9eff;
+                --button-bg: #3a3a3a;
+                --button-hover: #4a4a4a;
+                --button-active: #2a2a2a;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 13px;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Native titlebar area */
+        .titlebar {
+            height: 28px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            -webkit-app-region: drag;
+        }
+
+        .titlebar-title {
+            flex: 1;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* Main container with native padding */
+        .container {
+            padding: 12px;
+        }
+
+        /* Native tab bar */
+        .tab-bar {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            display: flex;
+            padding: 2px;
+            margin-bottom: 12px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 6px 12px;
+            text-align: center;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background 0.1s;
+            font-size: 13px;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .tab:hover:not(.active) {
+            background: var(--button-hover);
+        }
+
+        /* Native panels */
+        .panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .panel-header {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Native-style stats */
+        .stat-group {
+            margin-bottom: 12px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 200;
+            color: var(--text-primary);
+        }
+
+        .stat-unit {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-left: 4px;
+        }
+
+        /* Native progress bars */
+        .progress {
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        .progress-bar.warning {
+            background: var(--warning);
+        }
+
+        .progress-bar.danger {
+            background: var(--danger);
+        }
+
+        /* Native grid layout */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 12px;
+        }
+
+        /* Native buttons */
+        button {
+            background: var(--button-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 13px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.1s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover {
+            background: var(--button-hover);
+        }
+
+        button:active {
+            background: var(--button-active);
+            transform: translateY(1px);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        button.primary:hover {
+            filter: brightness(1.1);
+        }
+
+        /* Action bar */
+        .action-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        /* Native table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Status indicators */
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-dot.online {
+            background: var(--success);
+        }
+
+        .status-dot.warning {
+            background: var(--warning);
+        }
+
+        .status-dot.error {
+            background: var(--danger);
+        }
+
+        /* Tab navigation */
+        .tab-nav {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Metric cards */
+        .metric-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .metric-card {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Info rows */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .info-value {
+            font-weight: 500;
+            font-size: 12px;
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="titlebar">
+        <div class="titlebar-title">System Monitor</div>
+    </div>
+
+    <div class="container">
+        <!-- Tab navigation -->
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('overview-tab')">Overview</button>
+            <button class="tab-btn" onclick="showTab('processes-tab')">Processes</button>
+            <button class="tab-btn" onclick="showTab('performance-tab')">Performance</button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview-tab">
+            <!-- System Info Panel -->
+            <div class="panel">
+                <div class="panel-header">System Information</div>
+                <div class="info-row">
+                    <span class="info-label">Hostname</span>
+                    <span class="info-value" id="hostname">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Platform</span>
+                    <span class="info-value" id="platform">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Uptime</span>
+                    <span class="info-value" id="uptime">--</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Environment Variables</span>
+                    <span class="info-value" id="env-vars">--</span>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <!-- Memory Card -->
+                <div class="stat-card">
+                    <div class="stat-label">Memory Usage</div>
+                    <div class="stat-value">
+                        <span id="mem-used-value">--</span>
+                        <span class="stat-unit">GB</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" id="mem-progress"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
+                        <span id="mem-used">--</span>
+                        <span id="mem-total">--</span>
+                    </div>
+                </div>
+
+                <!-- CPU Card -->
+                <div class="stat-card">
+                    <div class="stat-label">CPU Load</div>
+                    <div class="stat-value">
+                        <span id="cpu-load-value">--</span>
+                        <span class="stat-unit">%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" id="cpu-progress"></div>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-secondary);">
+                        <span id="cpu-info">--</span>
+                    </div>
+                </div>
+
+                <!-- Disk Card -->
+                <div class="stat-card">
+                    <div class="stat-label">Disk Usage</div>
+                    <div class="stat-value">
+                        <span id="disk-used-value">--</span>
+                        <span class="stat-unit">GB</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar" id="disk-progress"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
+                        <span id="disk-used">--</span>
+                        <span id="disk-total">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="action-bar">
+                <button class="primary" onclick="refreshData()">
+                    <span>↻</span> Refresh
+                </button>
+                <button onclick="generateReport()">
+                    <span>📄</span> Generate Report
+                </button>
+                <button onclick="exportData()">
+                    <span>💾</span> Export JSON
+                </button>
+            </div>
+        </div>
+
+        <!-- Logging Panel -->
+        <div class="panel" id="log-panel">
+            <div class="panel-header">Activity Log</div>
+            <div id="log-content" style="font-family: 'SF Mono', Monaco, monospace; font-size: 11px; max-height: 150px; overflow-y: auto; background: var(--bg-primary); padding: 8px; border-radius: 4px;">
+                <div class="log-entry" style="color: var(--text-secondary);">[System] Application started</div>
+            </div>
+        </div>
+
+        <!-- Hidden tabs for future expansion -->
+        <div id="processes-tab" style="display: none;">
+            <div class="panel">
+                <div class="panel-header">Process List</div>
+                <div class="action-bar">
+                    <button onclick="refreshProcesses()">🔄 Refresh</button>
+                    <span style="color: var(--text-secondary); margin-left: auto; font-size: 12px;">Top 20 processes by CPU usage</span>
+                </div>
+                <table id="processes-table">
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th>Name</th>
+                            <th>CPU %</th>
+                            <th>Memory</th>
+                            <th>State</th>
+                        </tr>
+                    </thead>
+                    <tbody id="processes-tbody">
+                        <tr><td colspan="5" style="text-align: center; color: var(--text-secondary);">Loading processes...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="performance-tab" style="display: none;">
+            <div class="panel">
+                <div class="panel-header">Performance Metrics</div>
+                <div class="action-bar">
+                    <button onclick="refreshPerformance()">🔄 Refresh</button>
+                    <span style="color: var(--text-secondary); margin-left: auto; font-size: 12px;">Real-time system metrics</span>
+                </div>
+                <div class="metric-row">
+                    <div class="metric-card">
+                        <div class="metric-label">CPU Temperature</div>
+                        <div class="metric-value" id="cpu-temp">-- °C</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Load Average (1m)</div>
+                        <div class="metric-value" id="load-1m">--</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Load Average (5m)</div>
+                        <div class="metric-value" id="load-5m">--</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Load Average (15m)</div>
+                        <div class="metric-value" id="load-15m">--</div>
+                    </div>
+                </div>
+                <div class="metric-row">
+                    <div class="metric-card">
+                        <div class="metric-label">Network RX</div>
+                        <div class="metric-value" id="net-rx">-- GB</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Network TX</div>
+                        <div class="metric-value" id="net-tx">-- GB</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Disk Read</div>
+                        <div class="metric-value" id="io-read">-- GB</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Disk Write</div>
+                        <div class="metric-value" id="io-write">-- GB</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">Version Information</div>
+                <div class="action-bar">
+                    <button onclick="checkForUpdates()">🔍 Check for Updates</button>
+                    <span style="color: var(--text-secondary); margin-left: auto; font-size: 12px;">Powered by NEXUS</span>
+                </div>
+                <div style="padding: 12px;">
+                    <div style="margin-bottom: 8px;">
+                        <strong>Current Version:</strong> <span id="current-version">--</span>
+                    </div>
+                    <div style="margin-bottom: 8px;">
+                        <strong>Status:</strong> <span id="update-status">Checking...</span>
+                    </div>
+                    <div id="update-info" style="display: none; margin-top: 12px; padding: 8px; border-radius: 4px; background: var(--accent); color: white;">
+                        <strong>Update Available!</strong><br>
+                        <span id="latest-version"></span>
+                        <button style="margin-top: 8px; background: white; color: var(--accent);">Download Update</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tauri v2 API - use window.__TAURI__.core.invoke
+        const { invoke } = window.__TAURI__.core;
+        
+        function formatBytes(bytes) {
+            const gb = bytes / (1024 * 1024 * 1024);
+            return gb.toFixed(2);
+        }
+        
+        function addLog(message, type = 'info') {
+            const logContent = document.getElementById('log-content');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+            entry.innerHTML = `<span style="color: var(--text-secondary);">[${timestamp}]</span> ${prefix} ${message}`;
+            entry.style.marginBottom = '4px';
+            logContent.appendChild(entry);
+            logContent.scrollTop = logContent.scrollHeight;
+        }
+
+        async function updateSystemInfo() {
+            try {
+                const info = await invoke('get_system_info');
+                
+                // Update system info
+                document.getElementById('hostname').textContent = info.hostname;
+                document.getElementById('platform').textContent = info.platform;
+                document.getElementById('uptime').textContent = info.uptime;
+                document.getElementById('env-vars').textContent = `${info.env_vars} variables`;
+                
+                // Update memory
+                const memUsedGB = parseFloat(formatBytes(info.memory.used));
+                const memTotalGB = parseFloat(formatBytes(info.memory.total));
+                const memPercent = Math.round((info.memory.used / info.memory.total) * 100);
+                
+                document.getElementById('mem-used-value').textContent = memUsedGB.toFixed(1);
+                document.getElementById('mem-used').textContent = `${memUsedGB.toFixed(1)} GB`;
+                document.getElementById('mem-total').textContent = `${memTotalGB.toFixed(1)} GB`;
+                
+                const memProgress = document.getElementById('mem-progress');
+                memProgress.style.width = `${memPercent}%`;
+                if (memPercent > 80) memProgress.className = 'progress-bar danger';
+                else if (memPercent > 60) memProgress.className = 'progress-bar warning';
+                else memProgress.className = 'progress-bar';
+                
+                // Update CPU
+                document.getElementById('cpu-load-value').textContent = info.cpu.load_average.toFixed(0);
+                document.getElementById('cpu-info').textContent = `${info.cpu.model} (${info.cpu.cores} cores)`;
+                
+                const cpuProgress = document.getElementById('cpu-progress');
+                cpuProgress.style.width = `${info.cpu.load_average}%`;
+                if (info.cpu.load_average > 80) cpuProgress.className = 'progress-bar danger';
+                else if (info.cpu.load_average > 60) cpuProgress.className = 'progress-bar warning';
+                else cpuProgress.className = 'progress-bar';
+                
+                // Update disk
+                const diskUsedGB = parseFloat(formatBytes(info.disk.used));
+                const diskTotalGB = parseFloat(formatBytes(info.disk.total));
+                const diskPercent = Math.round((info.disk.used / info.disk.total) * 100);
+                
+                document.getElementById('disk-used-value').textContent = diskUsedGB.toFixed(0);
+                document.getElementById('disk-used').textContent = `${diskUsedGB.toFixed(0)} GB`;
+                document.getElementById('disk-total').textContent = `${diskTotalGB.toFixed(0)} GB`;
+                
+                const diskProgress = document.getElementById('disk-progress');
+                diskProgress.style.width = `${diskPercent}%`;
+                if (diskPercent > 90) diskProgress.className = 'progress-bar danger';
+                else if (diskPercent > 75) diskProgress.className = 'progress-bar warning';
+                else diskProgress.className = 'progress-bar';
+                
+                addLog('System data refreshed', 'success');
+            } catch (error) {
+                console.error('Error updating system info:', error);
+                addLog(`Error: ${error}`, 'error');
+            }
+        }
+
+        window.switchTab = function(tab) {
+            // Hide all tabs
+            document.getElementById('overview-tab').style.display = 'none';
+            document.getElementById('processes-tab').style.display = 'none';
+            document.getElementById('performance-tab').style.display = 'none';
+            
+            // Show selected tab
+            document.getElementById(`${tab}-tab`).style.display = 'block';
+            
+            // Update tab styling
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        window.refreshData = async function() {
+            addLog('Manual refresh triggered');
+            await updateSystemInfo();
+        }
+
+        window.generateReport = async function() {
+            try {
+                addLog('Generating report...');
+                const report = await invoke('generate_report');
+                addLog('Report generated successfully', 'success');
+                
+                // Display report in log area
+                const logContent = document.getElementById('log-content');
+                const reportDiv = document.createElement('div');
+                reportDiv.style.background = 'var(--bg-secondary)';
+                reportDiv.style.padding = '8px';
+                reportDiv.style.marginTop = '8px';
+                reportDiv.style.borderRadius = '4px';
+                reportDiv.style.whiteSpace = 'pre-wrap';
+                reportDiv.style.fontFamily = 'monospace';
+                reportDiv.style.fontSize = '11px';
+                reportDiv.textContent = report;
+                logContent.appendChild(reportDiv);
+                logContent.scrollTop = logContent.scrollHeight;
+            } catch (error) {
+                addLog(`Failed to generate report: ${error}`, 'error');
+            }
+        }
+
+        window.exportData = async function() {
+            try {
+                addLog('Exporting data...');
+                const path = await invoke('export_data');
+                addLog(`Data exported to: ${path}`, 'success');
+            } catch (error) {
+                addLog(`Failed to export data: ${error}`, 'error');
+            }
+        }
+
+        // Process monitoring functions
+        window.refreshProcesses = async function() {
+            try {
+                const processes = await invoke('get_processes');
+                const tbody = document.getElementById('processes-tbody');
+                tbody.innerHTML = '';
+                
+                processes.forEach(proc => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${proc.pid}</td>
+                        <td>${proc.name}</td>
+                        <td>${proc.cpu_percent.toFixed(1)}%</td>
+                        <td>${formatBytes(proc.memory_bytes)}</td>
+                        <td>${proc.state}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                addLog(`Loaded ${processes.length} processes`);
+            } catch (error) {
+                addLog(`Failed to load processes: ${error}`, 'error');
+            }
+        }
+
+        // Performance metrics functions
+        window.refreshPerformance = async function() {
+            try {
+                const metrics = await invoke('get_performance_metrics');
+                
+                // Update temperature
+                if (metrics.cpu_temp !== null) {
+                    document.getElementById('cpu-temp').textContent = `${metrics.cpu_temp.toFixed(1)} °C`;
+                } else {
+                    document.getElementById('cpu-temp').textContent = 'N/A';
+                }
+                
+                // Update load averages
+                document.getElementById('load-1m').textContent = metrics.load_avg[0].toFixed(2);
+                document.getElementById('load-5m').textContent = metrics.load_avg[1].toFixed(2);
+                document.getElementById('load-15m').textContent = metrics.load_avg[2].toFixed(2);
+                
+                // Update network stats
+                document.getElementById('net-rx').textContent = formatBytes(metrics.network_rx);
+                document.getElementById('net-tx').textContent = formatBytes(metrics.network_tx);
+                
+                // Update I/O stats
+                document.getElementById('io-read').textContent = formatBytes(metrics.io_read);
+                document.getElementById('io-write').textContent = formatBytes(metrics.io_write);
+                
+                addLog('Performance metrics updated');
+            } catch (error) {
+                addLog(`Failed to load performance metrics: ${error}`, 'error');
+            }
+        }
+
+        // Version and update checking
+        window.checkForUpdates = async function() {
+            try {
+                const versionInfo = await invoke('get_version_info');
+                
+                document.getElementById('current-version').textContent = versionInfo.current;
+                
+                if (versionInfo.update_available) {
+                    document.getElementById('update-status').textContent = 'Update Available!';
+                    document.getElementById('update-status').style.color = 'var(--accent)';
+                    document.getElementById('latest-version').textContent = `Version ${versionInfo.latest} is available`;
+                    document.getElementById('update-info').style.display = 'block';
+                    addLog(`Update available: ${versionInfo.latest}`, 'success');
+                } else {
+                    document.getElementById('update-status').textContent = 'Up to date';
+                    document.getElementById('update-status').style.color = 'var(--text-secondary)';
+                    document.getElementById('update-info').style.display = 'none';
+                    addLog('No updates available');
+                }
+            } catch (error) {
+                addLog(`Failed to check for updates: ${error}`, 'error');
+                document.getElementById('update-status').textContent = 'Check failed';
+            }
+        }
+
+        // Enhanced tab navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = ['overview-tab', 'processes-tab', 'performance-tab'];
+            tabs.forEach(tab => {
+                document.getElementById(tab).style.display = 'none';
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).style.display = 'block';
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[onclick="showTab('${tabName}')"]`).classList.add('active');
+            
+            // Load data for the specific tab
+            if (tabName === 'processes-tab') {
+                refreshProcesses();
+            } else if (tabName === 'performance-tab') {
+                refreshPerformance();
+                checkForUpdates();
+            }
+        }
+
+        // Initial load
+        updateSystemInfo();
+        checkForUpdates(); // Load version info immediately
+        
+        // Auto-refresh every 2 seconds
+        setInterval(updateSystemInfo, 2000);
+    </script>
+</body>
+</html>
